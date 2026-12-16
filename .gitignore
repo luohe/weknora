@@ -63,3 +63,19 @@ miniprogram/project.private.config.json
 
 # Locally built BrowserSkill runtime and extension bundles
 /artifacts/browserskill/
+
+# WeKnora requirement workflow and project skills
+!/.agents/
+/.agents/*
+!/.agents/skills/
+!/.agents/skills/**/SKILL.md
+!/.claude/
+/.claude/*
+!/.claude/skills
+!/CLAUDE.md
+!/docs/action/需求开发/CLAUDE.md
+!/docs/action/需求开发/**/.gitkeep
+
+# Keep the source skills and their supporting templates and references.
+!/.agents/skills/**
+/.agents/skills/**/__pycache__/

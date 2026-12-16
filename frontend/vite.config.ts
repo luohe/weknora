@@ -194,6 +194,7 @@ export default defineConfig({
   server: {
     port: 5173,
     host: true,
+    allowedHosts: ['weknora.jd.com'],
     // 代理配置，用于开发环境
     proxy: {
       '/mcp/': {

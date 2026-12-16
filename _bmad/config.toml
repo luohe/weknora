@@ -1,0 +1,9 @@
+[core]
+project_name = "WeKnora"
+document_output_language = "Chinese"
+output_folder = "docs/action/需求开发"
+
+[modules.bmm]
+planning_artifacts = "docs/action/需求开发"
+implementation_artifacts = "docs/action/需求开发"
+project_knowledge = "docs"
