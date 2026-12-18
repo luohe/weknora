@@ -295,8 +295,12 @@ type SessionListQuery struct {
 	Keyword  string
 	Source   string
 	AgentID  string
-	Page     int
-	PageSize int
+	// LastAgentID keeps sessions whose last request used this agent, and
+	// sessions that have no agent yet. It reads sessions.agent_config
+	// (last_request_state), not the IM mapping.
+	LastAgentID string
+	Page        int
+	PageSize    int
 }
 
 // SessionListItem is a session row enriched with its IM origin (when any).

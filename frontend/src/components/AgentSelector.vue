@@ -218,6 +218,8 @@ const props = defineProps<{
   currentAgentId: string;
   agents?: CustomAgent[];
   allModels?: ModelConfig[];
+  smartReasoningOnly?: boolean;
+  currentSourceTenantId?: string | null;
 }>();
 
 const emit = defineEmits<{
@@ -247,7 +249,10 @@ const DETAIL_PANEL_WIDTH = 200;
 const DETAIL_PANEL_GAP = 8;
 const DETAIL_HIDE_DELAY_MS = 400;
 
-const agentsList = computed(() => props.agents ?? []);
+const acceptsMode = (agent: CustomAgent) =>
+  !props.smartReasoningOnly || agent.config?.agent_mode === 'smart-reasoning';
+
+const agentsList = computed(() => (props.agents ?? []).filter(acceptsMode));
 const webSearchProviders = computed(() => chatResources.webSearchProviders);
 
 const builtinAgents = computed(() => {
@@ -274,10 +279,11 @@ const toCustomAgent = (agent: SharedAgentInfo['agent']): CustomAgent => ({
 const sharedAgentsList = computed<SharedAgentSelection[]>(() =>
   (orgStore.sharedAgents || [])
     .filter(shared => !shared.disabled_by_me)
-    .map(shared => ({ ...shared, agent: toCustomAgent(shared.agent) })),
+    .map(shared => ({ ...shared, agent: toCustomAgent(shared.agent) }))
+    .filter(shared => acceptsMode(shared.agent)),
 );
 
-const currentAgentSourceTenantId = computed(() => settingsStore.selectedAgentSourceTenantId ?? null);
+const currentAgentSourceTenantId = computed(() => props.currentSourceTenantId === undefined ? settingsStore.selectedAgentSourceTenantId ?? null : props.currentSourceTenantId);
 
 const isSharedAgentSelected = (shared: SharedAgentSelection) =>
   props.currentAgentId === shared.agent.id && currentAgentSourceTenantId.value === String(shared.source_tenant_id);

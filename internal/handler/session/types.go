@@ -17,6 +17,9 @@ type CreateSessionRequest struct {
 	// be an absolute path already present in the user-approved ProjectDirs
 	// list. Empty means the session gets an auto-allocated workspace.
 	ProjectDir string `json:"project_dir,omitempty"`
+	// AgentID records which agent this session belongs to. Empty leaves the
+	// session unscoped. Native chat omits it.
+	AgentID string `json:"agent_id,omitempty"`
 }
 
 // GenerateTitleRequest defines the request structure for generating a session title

@@ -263,12 +263,30 @@ func (r *sessionRepository) QueryPaged(
 		}
 		return db
 	}
+	applyLastAgent := func(db *gorm.DB) *gorm.DB {
+		id := strings.TrimSpace(q.LastAgentID)
+		if id == "" {
+			return db
+		}
+		// A session with an agent stays with that agent. A session with no agent
+		// has no other home, so it remains in the current list.
+		if isPostgres {
+			return db.Where(`(
+				s.agent_config->>'agent_id' = ?
+				OR COALESCE(s.agent_config->>'agent_id', '') = ''
+			)`, id)
+		}
+		return db.Where(`(
+			json_extract(s.agent_config, '$.agent_id') = ?
+			OR COALESCE(json_extract(s.agent_config, '$.agent_id'), '') = ''
+		)`, id)
+	}
 
 	// Count distinct sessions to guard against fan-out from the join.
 	var total int64
-	countQ := applyAgent(applySource(applyBase(
+	countQ := applyLastAgent(applyAgent(applySource(applyBase(
 		r.db.WithContext(ctx).Table("sessions AS s").Joins(joinClause),
-	)))
+	))))
 	if err := countQ.Distinct("s.id").Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
@@ -283,9 +301,9 @@ func (r *sessionRepository) QueryPaged(
 	}
 
 	items := make([]*types.SessionListItem, 0)
-	rowsQ := applyAgent(applySource(applyBase(
+	rowsQ := applyLastAgent(applyAgent(applySource(applyBase(
 		r.db.WithContext(ctx).Table("sessions AS s").Joins(joinClause),
-	))).
+	)))).
 		Select(`s.*,
 			ics.platform       AS im_platform,
 			ics.chat_id        AS im_chat_id,

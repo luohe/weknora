@@ -186,6 +186,13 @@ const router = createRouter({
           meta: { requiresInit: true, requiresAuth: true }
         },
         {
+          path: "general-session-qa/:sessionId?",
+          name: "generalSessionQA",
+          component: () => import("../views/generalSessionQA/index.vue"),
+          beforeEnter: () => import.meta.env.VITE_GENERAL_SESSION_QA_ENABLED !== 'false' || { name: 'globalCreatChat' },
+          meta: { requiresInit: true, requiresAuth: true },
+        },
+        {
           path: "chat/:chatid",
           name: "chat",
           component: () => import("../views/chat/index.vue"),

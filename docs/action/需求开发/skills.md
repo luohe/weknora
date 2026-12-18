@@ -42,3 +42,5 @@ Skill 目录在 [.agents/skills](../../../.agents/skills/)。Claude 通过 `.cla
 | Go 后端审查，涵盖 API 契约、租户和会话权限、持久化与迁移 | [backend-code-review](../../../.agents/skills/backend-code-review/SKILL.md) |
 | Vue 前端审查，涵盖组件状态、流式事件、可访问性和国际化 | [frontend-code-review](../../../.agents/skills/frontend-code-review/SKILL.md) |
 | 前端回归测试，涵盖现有聊天与后续适用的 ACP 消息处理 | [frontend-testing](../../../.agents/skills/frontend-testing/SKILL.md) |
+| 通用 Session QA 的界面打磨。官方 `frontend-design` 流程保留，视觉方向由项目 brief 钉死 | [frontend-design](../../../.agents/skills/frontend-design/SKILL.md) |
+| 编写 Vue 组件和 composable。官方 `vue-best-practices` 保留，组件位置和测试命令由项目说明钉死 | [vue-best-practices](../../../.agents/skills/vue-best-practices/SKILL.md) |

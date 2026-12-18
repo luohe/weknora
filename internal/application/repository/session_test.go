@@ -190,6 +190,34 @@ func listItemIDsForTest(items []*types.SessionListItem) []string {
 // A /clear (or session recycling) soft-deletes the IM mapping and starts a fresh
 // session. The old session must stay under its IM platform, not leak into "web"
 // (which would happen if the source-filter join excluded soft-deleted mappings).
+func TestSessionRepositoryQueryPagedFiltersByLastAgent(t *testing.T) {
+	repo, db := newSessionRepositoryForTest(t)
+	require.NoError(t, db.AutoMigrate(&testIMChannelSession{}))
+	ctx := context.Background()
+
+	matched := createSessionForTest(t, db, 1, "alice")
+	other := createSessionForTest(t, db, 1, "alice")
+	unbound := createSessionForTest(t, db, 1, "alice")
+	disabledOther := createSessionForTest(t, db, 1, "alice")
+	disabledSame := createSessionForTest(t, db, 1, "alice")
+	require.NoError(t, db.Model(&types.Session{}).Where("id = ?", matched.ID).
+		Update("agent_config", &types.SessionLastRequestState{AgentID: "agent-a", AgentEnabled: true}).Error)
+	require.NoError(t, db.Model(&types.Session{}).Where("id = ?", other.ID).
+		Update("agent_config", &types.SessionLastRequestState{AgentID: "agent-b", AgentEnabled: true}).Error)
+	require.NoError(t, db.Model(&types.Session{}).Where("id = ?", disabledOther.ID).
+		Update("agent_config", &types.SessionLastRequestState{AgentID: "quick-answer", AgentEnabled: false}).Error)
+	require.NoError(t, db.Model(&types.Session{}).Where("id = ?", disabledSame.ID).
+		Update("agent_config", &types.SessionLastRequestState{AgentID: "agent-a", AgentEnabled: false}).Error)
+
+	items, total, err := repo.QueryPaged(ctx, &types.SessionListQuery{
+		TenantID: 1, UserID: "alice", LastAgentID: "agent-a", Page: 1, PageSize: 50,
+	})
+	require.NoError(t, err)
+	require.EqualValues(t, 3, total)
+	require.ElementsMatch(t, []string{matched.ID, disabledSame.ID, unbound.ID}, listItemIDsForTest(items))
+	require.NotContains(t, listItemIDsForTest(items), disabledOther.ID)
+}
+
 func TestSessionRepositoryQueryPagedKeepsClearedIMSessionsOutOfWeb(t *testing.T) {
 	repo, db := newSessionRepositoryForTest(t)
 	require.NoError(t, db.AutoMigrate(&testIMChannelSession{}))

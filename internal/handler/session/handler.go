@@ -4,6 +4,7 @@ import (
 	"context"
 	stderrors "errors"
 	"net/http"
+	"strings"
 
 	"github.com/Tencent/WeKnora/internal/agent/hitl"
 	"github.com/Tencent/WeKnora/internal/application/service"
@@ -221,6 +222,11 @@ func (h *Handler) CreateSession(c *gin.Context) {
 		_ = c.Error(errors.NewBadRequestError("project_dir is not an approved project directory"))
 		return
 	}
+	agentID := strings.TrimSpace(request.AgentID)
+	if agentID != "" && !validSessionAgentID(agentID) {
+		_ = c.Error(errors.NewBadRequestError("invalid agent_id"))
+		return
+	}
 
 	// Create session object with base properties
 	createdSession := &types.Session{
@@ -229,6 +235,9 @@ func (h *Handler) CreateSession(c *gin.Context) {
 		Title:            request.Title,
 		Description:      types.SanitizeClientSessionDescription(request.Description, ""),
 		HostWorkspaceDir: hostDir,
+	}
+	if agentID != "" {
+		createdSession.LastRequestState = &types.SessionLastRequestState{AgentID: agentID, AgentEnabled: true}
 	}
 	// Attach the calling user as the session owner when available.
 	// API-key callers scope sessions per external user when configured;
@@ -252,6 +261,19 @@ func (h *Handler) CreateSession(c *gin.Context) {
 		"success": true,
 		"data":    createdSession,
 	})
+}
+
+func validSessionAgentID(id string) bool {
+	if id == "" || len(id) > 128 {
+		return false
+	}
+	for _, r := range id {
+		if (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-' {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 // GetSession godoc
@@ -312,7 +334,8 @@ func (h *Handler) GetSession(c *gin.Context) {
 // @Param        kind       query     string  false  "会话类型：空值仅普通会话；assistant 仅当前用户的助手会话" Enums(assistant)  extensions(x-agent)
 // @Param        keyword    query     string  false  "标题模糊搜索"  extensions(x-agent)
 // @Param        source     query     string  false  "来源过滤：web / embed / api / feishu / wechat / slack / ...（api、embed、IM 渠道需 Admin+）"
-// @Param        agent_id   query     string  false  "按 Agent 过滤（仅对 IM 会话生效）"
+// @Param        agent_id       query     string  false  "按 Agent 过滤（仅对 IM 会话生效）"
+// @Param        last_agent_id  query     string  false  "按最近一次请求使用的智能体过滤"
 // @Success      200        {object}  sessionListResponse  "会话列表"
 // @Failure      400        {object}  errors.AppError         "请求参数错误"
 // @Security     Bearer
@@ -339,13 +362,19 @@ func (h *Handler) GetSessionsByTenant(c *gin.Context) {
 	// Response items always include pin state and (when available) IM origin
 	// fields so the frontend can render pin icons / source badges without a
 	// second roundtrip. An omitted kind selects normal conversations.
+	lastAgentID := strings.TrimSpace(c.Query("last_agent_id"))
+	if lastAgentID != "" && !validSessionAgentID(lastAgentID) {
+		_ = c.Error(errors.NewBadRequestError("invalid last_agent_id"))
+		return
+	}
 	result, err := h.sessionService.ListSessions(ctx, &types.SessionListQuery{
-		Kind:     kind,
-		Keyword:  c.Query("keyword"),
-		Source:   c.Query("source"),
-		AgentID:  c.Query("agent_id"),
-		Page:     pagination.Page,
-		PageSize: pagination.PageSize,
+		Kind:        kind,
+		Keyword:     c.Query("keyword"),
+		Source:      c.Query("source"),
+		AgentID:     c.Query("agent_id"),
+		LastAgentID: lastAgentID,
+		Page:        pagination.Page,
+		PageSize:    pagination.PageSize,
 	})
 	if err != nil {
 		logger.ErrorWithFields(ctx, err, nil)

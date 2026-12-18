@@ -32,6 +32,8 @@ const props = defineProps<{
   maxFiles?: number;
   maxSize?: number; // in MB
   disabled?: boolean;
+  lockRemoval?: boolean;
+  compact?: boolean;
   sessionId?: string;
   agentId?: string;
   agentSourceTenantId?: string;
@@ -291,7 +293,7 @@ defineExpose({
 </script>
 
 <template>
-  <div class="attachment-upload">
+  <div class="attachment-upload" :class="{ 'is-compact': compact }">
     <!-- Hidden file input -->
     <input
       ref="fileInputRef"
@@ -318,7 +320,7 @@ defineExpose({
             {{ statusLabel(attachment) }}
           </div>
         </div>
-        <span class="attachment-preview-remove" @click="removeAttachment(attachment.id)" :aria-label="$t('common.remove')">×</span>
+        <button v-if="!lockRemoval" type="button" class="attachment-preview-remove" @click="removeAttachment(attachment.id)" :aria-label="$t('common.remove')">×</button>
       </div>
     </div>
     
@@ -405,8 +407,10 @@ defineExpose({
     right: 6px;
     width: 18px;
     height: 18px;
+    padding: 0;
+    border: 0;
     background: rgba(0, 0, 0, 0.18);
-    color: #fff;
+    color: var(--td-text-color-anti);
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -418,6 +422,66 @@ defineExpose({
     &:hover {
       background: rgba(0, 0, 0, 0.4);
     }
+  }
+}
+
+.attachment-upload.is-compact {
+  .attachment-preview-bar {
+    gap: 6px;
+    padding: 6px 8px 0;
+  }
+
+  .attachment-preview-item {
+    height: 24px;
+    max-width: 176px;
+    min-width: 0;
+    gap: 4px;
+    padding: 0 4px 0 6px;
+    border-radius: 6px;
+
+    > :first-child {
+      width: 12px;
+      height: 12px;
+      flex: none;
+    }
+  }
+
+  .attachment-preview-info {
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .attachment-preview-name {
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 16px;
+    color: var(--td-text-color-secondary);
+  }
+
+  .attachment-preview-meta,
+  .attachment-preview-status {
+    display: none;
+  }
+
+  .attachment-preview-status.is-failed,
+  .attachment-preview-status.is-uploading,
+  .attachment-preview-status.is-uploaded,
+  .attachment-preview-status.is-processing {
+    display: inline;
+    max-width: 72px;
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  .attachment-preview-remove {
+    position: static;
+    width: 16px;
+    height: 16px;
+    background: transparent;
+    color: var(--td-text-color-secondary);
+    border-radius: 4px;
+    font-size: 12px;
   }
 }
 

@@ -6,8 +6,12 @@ export interface SessionSummary {
   id: string;
   kind: SessionKind;
   title: string;
+  description?: string;
   created_at: string;
   updated_at: string;
+  is_pinned?: boolean;
+  pinned_at?: string | null;
+  last_request_state?: { agent_id?: string } | null;
 }
 
 export interface CreateSessionRequest {
@@ -15,6 +19,7 @@ export interface CreateSessionRequest {
   description?: string;
   project_dir?: string;
   kind?: SessionKind;
+  agent_id?: string;
 }
 
 export async function createSessions(data: CreateSessionRequest = {}) {
@@ -44,12 +49,13 @@ export async function transcribeVoice(
   return postUpload("/api/v1/sessions/transcriptions", form, undefined, { timeout: 120000 });
 }
 
-export async function getSessionsList(page: number, page_size: number, source?: string, kind?: SessionKind) {
+export async function getSessionsList(page: number, page_size: number, source?: string, kind?: SessionKind, lastAgentId?: string) {
   const params = new URLSearchParams({ page: String(page), page_size: String(page_size) });
   if (source) {
     params.set("source", source);
   }
   if (kind) params.set("kind", kind);
+  if (lastAgentId) params.set("last_agent_id", lastAgentId);
   return get(`/api/v1/sessions?${params.toString()}`);
 }
 

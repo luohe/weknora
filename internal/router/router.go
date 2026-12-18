@@ -305,6 +305,14 @@ func NewRouter(params RouterParams) *gin.Engine {
 		RegisterChunkRoutes(v1, params.ChunkHandler, rbacGuards)
 		RegisterSessionRoutes(v1, params.SessionHandler, params.MessageSuggestionHandler, rbacGuards)
 		RegisterChatRoutes(v1, params.SessionHandler, rbacGuards)
+		if !strings.EqualFold(os.Getenv("WEKNORA_GENERAL_SESSION_QA_ENABLED"), "false") {
+			timeline := session.NewTimelineHandler(r)
+			routes := rbacGuards.apiKeyGroup(v1.Group("/session-qa", rbacGuards.Viewer()), apiKeyChat(apiKeyFullAccess()))
+			routes.POST("/timeline/prompt", timeline.Prompt)
+			routes.POST("/timeline/cancel", timeline.Cancel)
+			routes.GET("/timeline/events", timeline.Events)
+			routes.GET("/timeline/load", timeline.Load)
+		}
 		RegisterMessageRoutes(v1, params.MessageHandler, rbacGuards)
 		RegisterModelRoutes(v1, params.ModelHandler, params.ModelCredentialsHandler, rbacGuards)
 		RegisterSandboxConfigRoutes(v1, params.SandboxConfigHandler, params.SandboxSkillHandler, rbacGuards)
